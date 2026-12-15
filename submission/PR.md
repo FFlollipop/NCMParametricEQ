@@ -59,4 +59,4 @@ NCMParametricEQ 是面向网易云音乐 3.x / BetterNCM 的参数均衡器插�
 ### 备注
 
 - 本插件与 FrontendPlay3 分开发布：FrontendPlay3 单独提交一份 `plugins-list` 条目，PEQ 的条目只指向自己仓库。
-- 当前预构建产物：`dist/NCMParametricEQ-1.0.plugin`，150,782 字节，SHA-256 `B0504E431D0108B28D6EF3FEFB42AE6A1E062A22C3C6DD34308F46B1DC49F47A`（GitHub 链接版）。
+- 当前预构建产物：`dist/NCMParametricEQ-1.0.plugin`，150,786 字节，SHA-256 `1E510209811A59F88F348BE2D43E70A662DBD5F5BD81FDF529BA2BEC1A738F2A`（GitHub 链接版）。

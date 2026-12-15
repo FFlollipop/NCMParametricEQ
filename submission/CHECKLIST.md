@@ -16,7 +16,7 @@
 - [x] `.gitignore` 存在
 - [x] 自动化测试：**128 通过 / 0 失败**（在仓库根运行 `node tests\run.js`；集成测试使用内置的最小 FP3 兼容 host，不引用另一仓库源码）
 - [x] 打包与校验通过（`tools\package-plugins.ps1 -OutDir dist -Force`、`tools\verify-bundle.ps1 -Path dist`）
-- [x] 当前预构建：`dist/NCMParametricEQ-1.0.plugin`，150,782 字节，SHA-256 `B0504E431D0108B28D6EF3FEFB42AE6A1E062A22C3C6DD34308F46B1DC49F47A`
+- [x] 当前预构建：`dist/NCMParametricEQ-1.0.plugin`，150,786 字节，SHA-256 `1E510209811A59F88F348BE2D43E70A662DBD5F5BD81FDF529BA2BEC1A738F2A`
 
 ## 二、发布前必须完成
 
