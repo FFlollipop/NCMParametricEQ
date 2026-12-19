@@ -15,12 +15,12 @@
 - 插件仓库：<https://github.com/FFlollipop/NCMParametricEQ>
 - 默认分支：`main`
 - subpath：`/`
-- 版本：1.0
+- 版本：1.01
 - 作者：FFlollipop
 - BetterNCM 要求：`>= 1.0.0`
 - 网易云音乐要求：3.x（`ncm3-compatible: true`）
 - 许可证：GPL-3.0-or-later
-- 依赖：需要同时安装并启用 FrontendPlay3 1.0（独立仓库：<https://github.com/FFlollipop/FrontendPlay3>）
+- 依赖：需要同时安装并启用 FrontendPlay3 1.01（独立仓库：<https://github.com/FFlollipop/FrontendPlay3>）
 
 ### plugins-list 条目
 
@@ -46,7 +46,7 @@ NCMParametricEQ 是面向网易云音乐 3.x / BetterNCM 的参数均衡器插�
 
 - [x] 插件源码位于公开仓库根目录，运行所需 JS、`manifest.json`、`preview.jpg` 均直接可见
 - [x] 提供 `LICENSE`（GPL-3.0-or-later）
-- [x] `manifest.json` 字段完整，`injects.Main` 顺序正确，版本号 1.0
+- [x] `manifest.json` 字段完整，`injects.Main` 顺序正确，版本号 1.01
 - [x] `preview.jpg` 已提供并在 manifest 中声明
 - [x] 本地测试通过：128 项通过 / 0 失败（独立仓库，集成测试内置最小 FP3 兼容 host）
 - [x] 打包与 `verify-bundle.ps1` 校验通过
@@ -59,4 +59,4 @@ NCMParametricEQ 是面向网易云音乐 3.x / BetterNCM 的参数均衡器插�
 ### 备注
 
 - 本插件与 FrontendPlay3 分开发布：FrontendPlay3 单独提交一份 `plugins-list` 条目，PEQ 的条目只指向自己仓库。
-- 当前预构建产物：`dist/NCMParametricEQ-1.0.plugin`，150,786 字节，SHA-256 `1E510209811A59F88F348BE2D43E70A662DBD5F5BD81FDF529BA2BEC1A738F2A`（GitHub 链接版）。
+- 当前预构建产物：`dist/NCMParametricEQ-1.01.plugin`，159,307 字节，SHA-256 `1B525048491F4CFDF43FEBD54D2C5EB4E28F29EA9F0E57BBBB1F37C1C24D9A74`（GitHub 链接版）。

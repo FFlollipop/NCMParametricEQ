@@ -2,7 +2,7 @@
 
 ## 短版（论坛 / QQ群 / 评论区）
 
-【BetterNCM 插件发布】NCMParametricEQ 1.0 上线！
+【BetterNCM 插件发布】NCMParametricEQ 1.01 上线！
 网易云音乐 3.x 的现代参数均衡器：AudioWorklet DSP、频谱与频响曲线、A/B 对比、AutoEQ/EqualizerAPO 预设、深色/浅色主题、单框双声道 VU 表。
 本项目是一个 vibecoding 项目（用户 + AI 编程助手协作）。需要同时安装 FrontendPlay3。
 插件仓库：https://github.com/FFlollipop/NCMParametricEQ
@@ -10,7 +10,7 @@
 
 ## 长版（发布说明 / Release Notes）
 
-### NCMParametricEQ 1.0
+### NCMParametricEQ 1.01
 
 > 本项目是一个 vibecoding 项目（由用户与 AI 编程助手协作完成）。
 
@@ -28,8 +28,8 @@ NCMParametricEQ 是面向网易云音乐 3.x / BetterNCM 的参数均衡器插�
 
 #### 安装
 
-1. 先安装并启用 FrontendPlay3 1.0。
-2. 下载 `dist/NCMParametricEQ-1.0.plugin`（或从 Release 下载），放入 `C:\betterncm\plugins\`。
+1. 先安装并启用 FrontendPlay3 1.01。
+2. 下载 `dist/NCMParametricEQ-1.01.plugin`（或从 Release 下载），放入 `C:\betterncm\plugins\`。
 3. 重启网易云音乐。
 
 #### 兼容性

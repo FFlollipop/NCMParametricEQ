@@ -1,4 +1,4 @@
-# NCMParametricEQ 1.0
+# NCMParametricEQ 1.01
 
 > **本项目是一个 vibecoding 项目**
 
@@ -6,7 +6,7 @@
 
 NCMParametricEQ 是配合 **FrontendPlay3** 使用的 Pro-Q 风格参数均衡器。它连接到 FrontendPlay3 的 Web Audio 图（`fp-audio-bus.js`），提供专业可视化均衡、频谱分析、预设与输出级处理。
 
-**依赖**：需要同时安装并启用 **FrontendPlay3 1.0**；本插件不直接接管 `channel.call`。
+**依赖**：需要同时安装并启用 **FrontendPlay3 1.01**；本插件不直接接管 `channel.call`。
 
 ## 相关仓库
 
@@ -22,12 +22,13 @@ FrontendPlay3 独立发布于：<https://github.com/FFlollipop/FrontendPlay3>（
 - **输出级**：输出增益、真峰值限幅器、A/B 对比。
 - **VU 表**：单框双声道 L/R 柱，刻度 +3…-39 dB 叠加在柱体前方（不遮挡、不位于频谱后方），峰值保持读数。
 - **主题**：默认深色，可切换浅色并持久化（localStorage `peq.theme`）。
+- **1.01 变更**：轻量界面与显示优化：分区标题强调条、画布高度与 VU 表刻度可读性、彩色图例、状态胶囊、主题/引擎文案和头部操作区布局；不改变音频处理逻辑。
 - **1.0 变更**：移除动态 EQ（DSP、worklet、图形与编辑器全链路）；旧预设中的 `dyn` 字段读取时静默忽略。
 - **兼容**：`ncm3-compatible: true`，BetterNCM `>= 1.0.0`，网易云音乐 3.x。
 
 ## 安装
 
-将 `dist/NCMParametricEQ-1.0.plugin` 放入 `C:\betterncm\plugins\`，同时确保 `FrontendPlay3-1.0.plugin` 已安装并启用。
+将 `dist/NCMParametricEQ-1.01.plugin` 放入 `C:\betterncm\plugins\`，同时确保 `FrontendPlay3-1.01.plugin` 已安装并启用。
 
 ## 文件
 

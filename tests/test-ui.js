@@ -159,7 +159,7 @@ module.exports = async function run(t) {
         var host = w.document.createElement("div");
         var root = UI.mount(host);
         assert.ok(root, "mount 应返回根节点");
-        assert.strictEqual(UI.version, "1.0", "PEQ UI 版本应为 1.0，实际 " + UI.version);
+        assert.strictEqual(UI.version, "1.01", "PEQ UI 版本应为 1.01，实际 " + UI.version);
         assert.strictEqual(host.children.length, 1, "宿主里应只有一个根节点");
         assert.ok(findByClass(root, "peq-canvas"), "应有画布");
         assert.ok(findByClass(root, "peq-head"), "应有头部");

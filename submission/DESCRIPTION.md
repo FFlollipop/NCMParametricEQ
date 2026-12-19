@@ -6,7 +6,7 @@
 
 NCMParametricEQ 是一个面向网易云音乐 3.x / BetterNCM 的现代参数均衡器插件。它通过 `FPAudioBus` 插入 FrontendPlay3 的 Web Audio 图，提供 AudioWorklet DSP 引擎、频谱与频响曲线、双声道电平表、A/B 对比和 AutoEQ / EqualizerAPO 兼容预设。
 
-**依赖**：需要同时安装并启用 [FrontendPlay3](https://github.com/FFlollipop/FrontendPlay3) 1.0。
+**依赖**：需要同时安装并启用 [FrontendPlay3](https://github.com/FFlollipop/FrontendPlay3) 1.01。
 
 ## 主要特性
 
@@ -22,7 +22,7 @@ NCMParametricEQ 是一个面向网易云音乐 3.x / BetterNCM 的现代参数�
 ## 安装
 
 1. 先安装 FrontendPlay3（独立仓库）。
-2. 下载本仓库 `dist/NCMParametricEQ-1.0.plugin`，放入 `C:\betterncm\plugins\`，重启网易云音乐。
+2. 下载本仓库 `dist/NCMParametricEQ-1.01.plugin`，放入 `C:\betterncm\plugins\`，重启网易云音乐。
 
 ## 仓库与反馈
 
