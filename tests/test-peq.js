@@ -75,18 +75,18 @@ module.exports = async function run(t) {
 
         // 参数越界应被夹紧、频段数应有上限
         var many = [];
-        for (var i = 0; i < 20; i++) many.push({ freq: 100000, gain: 999, q: 999, type: "banana" });
+        for (var i = 0; i < 30; i++) many.push({ freq: 100000, gain: 999, q: 999, type: "banana" });
         var h1c = sandbox(peqCoreOnly(), {
             storage: { "peq.state": JSON.stringify({ bands: many }) }
         });
         var c1c = h1c.window.FP3PeqCore;
         c1c.load();
         var s1c = c1c.getState();
-        assert.ok(s1c.bands.length <= 12, "频段数应被限制到 MAX_BANDS=12，实际 " + s1c.bands.length);
+        assert.ok(s1c.bands.length === 24, "频段数应被限制到 MAX_BANDS=24，实际 " + s1c.bands.length);
         assert.ok(s1c.bands[0].freq <= 20000 && s1c.bands[0].freq >= 20, "频率应夹紧到 20..20000，实际 " + s1c.bands[0].freq);
-        assert.ok(Math.abs(s1c.bands[0].gain) <= 18, "增益应夹紧到 ±18dB，实际 " + s1c.bands[0].gain);
+        assert.ok(Math.abs(s1c.bands[0].gain) <= 24, "增益应夹紧到 ±24dB，实际 " + s1c.bands[0].gain);
         assert.strictEqual(s1c.bands[0].type, "peaking", "未知类型应回退 peaking");
-        t.ok("越界参数被夹紧 + 频段上限 12（脏数据不会把图搞坏）");
+        t.ok("越界参数被夹紧 + 频段上限 24（脏数据不会把图搞坏）");
 
         // 预设（标准格式：peq.presets.v2，见 peq-preset.js）
         var saved = core.savePreset("我的测试预设", core.snapshotBands());
@@ -245,7 +245,7 @@ module.exports = async function run(t) {
         var limNode2 = dsp.state.limiterNode;
         assert.ok(limNode2 && limNode2.threshold.value === -6, "改 ceiling 后应重建并更新 threshold（实际 " +
             (limNode2 ? limNode2.threshold.value : "null") + "）");
-        t.ok("限幅器参数变化会触发链路重建（threshold 已更新为 -6dB）");
+        t.ok("限幅器参数原位更新（threshold 已更新为 -6dB）");
 
         core2.getState().limiter.ceilingDb = 0;
         dsp.applyNow();
@@ -268,7 +268,7 @@ module.exports = async function run(t) {
         t.ok("setLimiter 脚本入口：增量更新 + 范围夹紧（" + clamped.ceilingDb + "dB / " + clamped.releaseMs + "ms）");
 
         // 频谱专用分析仪（3.3.0）：宿主 analyser 只有 1024 bin，低频必然台阶。
-        // 面板挂载后应从 outBus 分出一路 16384 点分析仪，并把 0 增益出口接进渲染图。
+        // 面板挂载后应从 outBus 分出一路 4096 点分析仪，并把 0 增益出口接进渲染图。
         var baseOutputs = d.outBus.__connections.slice();
         var uiHost = h2.window.document.createElement("div");
         h2.window.FP3PeqUI.mount(uiHost);
@@ -276,10 +276,10 @@ module.exports = async function run(t) {
         var tapNode = null;
         var outConns = d.outBus.__connections || [];
         for (var ci = 0; ci < outConns.length; ci++) {
-            if (outConns[ci].__kind === "analyser" && outConns[ci].fftSize === 16384) tapNode = outConns[ci];
+            if (outConns[ci].__kind === "analyser" && outConns[ci].fftSize === 4096) tapNode = outConns[ci];
         }
-        assert.ok(tapNode, "频谱应从 outBus 分出专用的 16384 点分析仪");
-        assert.strictEqual(tapNode.smoothingTimeConstant, 0, "分析仪自身不做平滑（平滑在 peq-plot 里做）");
+        assert.ok(tapNode, "频谱应从 outBus 分出专用的 4096 点分析仪");
+        assert.strictEqual(tapNode.smoothingTimeConstant, 0, "分析仪自身不做平滑");
         assert.strictEqual(tapNode.minDecibels, -120, "分析仪下限应是 -120dB");
         assert.strictEqual(tapNode.maxDecibels, 0, "分析仪上限应是 0dBFS");
         assert.strictEqual(tapNode.frequencyBinCount, 1024,
@@ -300,7 +300,7 @@ module.exports = async function run(t) {
         h2.window.FP3PeqUI.destroy();
         assert.deepStrictEqual(d.outBus.__connections, baseOutputs);
         t.ok("关闭面板后主输出恢复为打开前的全部连接");
-        t.ok("频谱指标：专用 16384 点分析仪 + 0 增益出口（不叠加音量、不抢宿主 analyser）");
+        t.ok("频谱指标：专用 4096 点分析仪 + 0 增益出口（不叠加音量、不抢宿主 analyser）");
 
         // 旁路：必须真的绕过所有滤波器
         core2.getState().bypass = true;

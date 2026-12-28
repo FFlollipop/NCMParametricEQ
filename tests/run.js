@@ -10,6 +10,7 @@
 "use strict";
 
 var SUITES = [
+    { id: "native", name: "1.1.0 native", file: "./test-native" },
     { id: "dsp", name: "DSP 核心（系数 / 曲线 / 斜率 / 静态 EQ）", file: "./test-dsp-core" },
     { id: "worklet", name: "AudioWorklet 引擎（真实处理音频块）", file: "./test-worklet" },
     { id: "preset", name: "预设标准（AutoEQ 解析 / 导出往返 / 旧预设迁移）", file: "./test-preset" },

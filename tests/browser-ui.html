@@ -1,0 +1,91 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>EQ dialog and layout tests</title>
+<style>body{margin:0;font:14px system-ui}#host{max-width:100%}</style>
+<div id="host"></div><pre id="result">RUNNING</pre>
+<script src="../peq-dsp-core.js"></script>
+<script src="../peq-preset.js"></script>
+<script src="../peq-core.js"></script>
+<script src="../peq-dsp.js"></script>
+<script src="../peq-plot.js"></script>
+<script src="../peq-ui.js"></script>
+<script>
+"use strict";
+const report = document.querySelector("#result");
+const host = document.querySelector("#host");
+const ui = FP3PeqUI;
+const test = (condition, name) => {
+    if (!condition) throw Error(name);
+};
+const key = (name, shift = false) => document.activeElement.dispatchEvent(
+    new KeyboardEvent("keydown", {key:name, bubbles:true, cancelable:true, shiftKey:shift})
+);
+const front = node => {
+    const rect = node.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width/2, rect.top + rect.height/2);
+    test(rect.width && rect.height && node.contains(hit), "covered: " + node.outerHTML.slice(0,95));
+};
+try {
+    FP3PeqCore.load();
+    const root = ui.mount(host);
+    const control = id => root.querySelector('[data-act="' + id + '"]');
+    const bypass = control("bypass");
+    const st = FP3PeqCore.getState();
+    test(bypass.type === "checkbox" && !bypass.checked, "bypass initial");
+    bypass.parentNode.querySelector("span").click();
+    test(st.bypass && bypass.checked, "bypass label");
+    bypass.parentNode.click();
+    test(!st.bypass && !bypass.checked, "bypass label twice");
+    const zoom = control("zoom"), lib = control("lib");
+    for (const width of [410,575,900]) {
+        host.style.width = width + "px";
+        window.dispatchEvent(new Event("resize"));
+        test(root.scrollWidth <= root.clientWidth + 1, "horizontal overflow at " + width);
+        for (const full of [false,true]) {
+            if (full) zoom.click();
+            for (const value of [6, 24, 12, 24]) {
+                const option = control("scale-" + value);
+                front(option);
+                option.click();
+                test(ui.plot().range === value && option.getAttribute("aria-pressed") === "true", "direct scale");
+            }
+            front(control("spec"));
+            front(control("freeze"));
+            front(bypass.parentNode);
+            lib.focus();
+            lib.click();
+            const library = document.querySelector(".peq-library");
+            const search = library.querySelector("input");
+            front(search);
+            test(document.activeElement === search, "initial focus");
+            test(library.scrollWidth <= library.clientWidth + 1, "library overflow");
+            const paste = library.querySelector(".peq-card-foot button:nth-child(2)");
+            front(paste);
+            paste.focus();
+            paste.click();
+            const input = document.querySelector(".peq-dialog:last-child textarea");
+            front(input);
+            test(document.activeElement === input, "paste focus");
+            key("Escape");
+            test(document.activeElement === paste, "nested focus return");
+            front(search);
+            library.querySelector(".peq-x").focus();
+            key("Tab", true);
+            test(document.activeElement === library.querySelector(".peq-card-foot button:last-child"), "tab wrap");
+            key("Escape");
+            test(document.activeElement === lib, "library focus return");
+            test(!document.querySelector(".peq-dialog"), "dialog leak");
+            test(root.classList.contains("peq-wide") === full, "wide mode changed");
+            if (full) key("Escape");
+            test(root.parentElement === host, "editor not restored");
+        }
+    }
+    zoom.click();
+    lib.click();
+    ui.destroy();
+    test(!document.querySelector(".peq-root,.peq-modal-layer"), "teardown");
+    report.textContent = "PASS";
+} catch (err) {
+    report.textContent = "FAIL " + err.stack;
+}
+</script>

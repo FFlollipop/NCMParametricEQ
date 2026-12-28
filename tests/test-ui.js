@@ -108,7 +108,7 @@ function topDialog(h) {
         body: bodyEl,
         foot: foot,
         close: function () {
-            var x = head.children[1];
+            var x = findByClass(head, "peq-x");
             if (x) x.dispatchEvent({ type: "click", target: x });
         },
         /** 点页脚上文字匹配的按钮 */
@@ -159,7 +159,7 @@ module.exports = async function run(t) {
         var host = w.document.createElement("div");
         var root = UI.mount(host);
         assert.ok(root, "mount 应返回根节点");
-        assert.strictEqual(UI.version, "1.01", "PEQ UI 版本应为 1.01，实际 " + UI.version);
+        assert.strictEqual(UI.version, "1.1.0", "PEQ UI 版本应为 1.1.0，实际 " + UI.version);
         assert.strictEqual(host.children.length, 1, "宿主里应只有一个根节点");
         assert.ok(findByClass(root, "peq-canvas"), "应有画布");
         assert.ok(findByClass(root, "peq-head"), "应有头部");
@@ -167,10 +167,58 @@ module.exports = async function run(t) {
         assert.ok(findByClass(root, "peq-foot"), "应有状态栏");
         assert.ok(findByAct(root, "save") != null, "应有保存按钮");
         assert.ok(findByAct(root, "lib") != null, "应有预设库按钮");
-        assert.ok(findByAct(root, "bypass") != null, "应有 BYPASS 按钮");
+        assert.ok(findByAct(root, "bypass") != null, "应有 旁路开关");
         assert.ok(findByAct(root, "outgain") != null, "应有输出增益滑块");
         assert.ok(findByAct(root, "engine") != null, "应有引擎选择器");
         t.ok("面板挂载：头部 / 画布 / inspector / 页脚 / 关键控件齐全");
+
+        ["input-spectrum", "freeze", "auto-gain", "zoom"].forEach(function (act) {
+            var button = findByAct(root, act);
+            assert.ok(button, act);
+            var initial = act === "input-spectrum";
+            root.dispatchEvent({ type: "click", target: button });
+            assert.strictEqual(button.getAttribute("aria-pressed"), String(!initial));
+            root.dispatchEvent({ type: "click", target: button });
+            assert.strictEqual(button.getAttribute("aria-pressed"), String(initial));
+            t.ok(act + " 可切换并还原");
+        });
+
+        root.dispatchEvent({ type: "click", target: findByAct(root, "undo") });
+        t.eq("撤销最近一次自动余量编辑", core.getState().autoGain, true);
+        root.dispatchEvent({ type: "click", target: findByAct(root, "redo") });
+        t.eq("重做最近一次自动余量编辑", core.getState().autoGain, false);
+
+        var handlers = {};
+        w.addEventListener = function (type, fn) { handlers[type] = fn; };
+        w.removeEventListener = function (type, fn) { if (handlers[type] === fn) delete handlers[type]; };
+        root.dispatchEvent({type:"click",target:findByAct(root,"zoom")});
+        var panel = UI.openPresetManager();
+        var baseDialog = topDialog(h);
+        t.eq("全屏时预设库仍可打开",baseDialog.title,"预设库");
+        t.eq("打开弹窗时屏蔽编辑面板",root.getAttribute("aria-hidden"),"true");
+        t.eq("预设库防止重复弹出",UI.openPresetManager() === panel,true);
+        var hotSearch = findByClass(panel.body,"peq-input");
+        hotSearch.value = "不存在的名称";
+        hotSearch.dispatchEvent({type:"input"});
+        t.eq("搜索空列表不保留可执行操作", !!findByAct(panel.body,"apply-preset"), false);
+        hotSearch.value = "";
+        hotSearch.dispatchEvent({type:"input"});
+        var onlyMine = findByAct(panel.body,"filter-1");
+        onlyMine.dispatchEvent({type:"click"});
+        t.eq("我的预设不包含内置",countClass(panel.body,"peq-row"),0);
+        baseDialog.click("粘贴导入…");
+        t.eq("子窗口打开时屏蔽预设库",baseDialog.wrap.getAttribute("aria-hidden"),"true");
+        function escapeDialog() {
+            handlers.keydown({key:"Escape",preventDefault:function(){},stopPropagation:function(){}});
+        }
+        escapeDialog();
+        t.eq("第一次 Esc 恢复预设库",topDialog(h).title,"预设库");
+        t.eq("恢复父级可操作状态",baseDialog.wrap.getAttribute("aria-hidden"),"false");
+        escapeDialog();
+        t.eq("第二次 Esc 恢复全屏编辑器",root.getAttribute("aria-hidden"),"false");
+        t.eq("Esc 关闭预设库时保留全屏",findByAct(root,"zoom").getAttribute("aria-pressed"),"true");
+        t.eq("关闭最后弹窗后释放监听",typeof handlers.keydown,"undefined");
+        root.dispatchEvent({type:"click",target:findByAct(root,"zoom")});
 
         // 主题：默认深色，可切换且写入 localStorage
         assert.strictEqual(root.getAttribute("data-theme"), "dark", "默认应为深色主题");
@@ -239,11 +287,11 @@ module.exports = async function run(t) {
 
         var byp = findByAct(root, "bypass");
         root.dispatchEvent({ type: "click", target: byp });
-        assert.strictEqual(core.getState().bypass, true, "BYPASS 按钮应打开全局旁路");
+        assert.strictEqual(core.getState().bypass, true, "旁路开关应打开全局旁路");
         assert.strictEqual(dsp.status().bypass, true, "DSP 状态应同步旁路");
         root.dispatchEvent({ type: "click", target: byp });
         assert.strictEqual(core.getState().bypass, false, "再点一次应关闭旁路");
-        t.ok("输出增益滑块与 BYPASS 按钮真实写入状态并同步 DSP");
+        t.ok("输出增益滑块与 旁路开关真实写入状态并同步 DSP");
 
         var key = {type: "keydown", key: "b", target: root, preventDefault: function () {}};
         key.ctrlKey = true;
@@ -265,7 +313,7 @@ module.exports = async function run(t) {
         t.eq("再次进入 B 保留 B 的修改", core.getState().outputGain, 4);
         root.dispatchEvent({type: "click", target: ab});
         assert.ok(findByAct(root, "ab-settings"));
-        assert.strictEqual(byp.getAttribute("aria-pressed"), "true");
+        assert.strictEqual(byp.checked, false);
 
         // ================================================== 5. 画布拖拽改频段
         cvs.getBoundingClientRect = function () { return { width: 480, height: 260, left: 0, top: 0 }; };
@@ -279,13 +327,36 @@ module.exports = async function run(t) {
         assert.strictEqual(card.hidden, true);
         var bx = plot.freqToX(1000);
         var by = plot.dbToY(0);
-        cvs.dispatchEvent({ type: "pointermove", target: cvs, clientX: bx + 22, clientY: by });
-        assert.strictEqual(card.hidden, false);
-        assert.strictEqual(card.getAttribute("data-hot"), "0", "仅靠近节点时浮窗应保持半透明（74%）");
-        card.dispatchEvent({ type: "pointerenter" });
-        assert.strictEqual(card.getAttribute("data-hot"), "1", "鼠标进入浮窗应恢复清晰（100%）");
-        card.dispatchEvent({ type: "pointerleave" });
-        assert.strictEqual(card.getAttribute("data-hot"), "0", "鼠标移出浮窗应回到半透明");
+        cvs.dispatchEvent({ type: "pointermove", target: cvs, clientX: bx, clientY: by });
+        t.eq("快速经过仅显示读数", card.hidden, true);
+        var prevSelected = st.selected;
+        await h.settle(9);
+        t.eq("悬停预览半透明卡片", card.getAttribute("data-phase"), "preview");
+        t.eq("预览不修改选中频段", st.selected, prevSelected);
+        cvs.dispatchEvent({ type: "pointerleave" });
+        await h.settle(9);
+        t.eq("离开后自动收起预览", card.hidden, true);
+        cvs.dispatchEvent({ type: "pointerdown", target: cvs, clientX: bx, clientY: by });
+        cvs.dispatchEvent({ type: "pointerup", target: cvs });
+        cvs.dispatchEvent({ type: "pointerleave" });
+        t.eq("单击后编辑器固定显示", card.hidden, false);
+        var oldLabel = plot.paintNodeLabel, labels = 0;
+        plot.paintNodeLabel = function () { labels++; };
+        plot.draw({ bands: st.bands, selected: st.selected, hideLabel: true });
+        t.eq("有编辑卡片时不重复显示气泡", labels, 0);
+        plot.draw({ bands: st.bands, selected: st.selected, hideLabel: false });
+        t.eq("拖动时可显示即时读数", labels, 1);
+        plot.paintNodeLabel = oldLabel;
+        var knobs = collectByClass(card, "peq-dial");
+        t.eq("频率增益 Q 和斜率旋钮", knobs.length, 4);
+        var gainDial = knobs[1];
+        gainDial.dispatchEvent({type:"pointerdown",clientY:150,button:0,pointerId:3,preventDefault:function(){}});
+        gainDial.dispatchEvent({type:"pointermove",clientY:135});
+        gainDial.dispatchEvent({type:"pointermove",clientY:120});
+        gainDial.dispatchEvent({type:"pointerup"});
+        t.eq("旋钮上拖提升增益", st.bands[0].gain, 8);
+        gainDial.dispatchEvent({type:"dblclick"});
+        t.eq("双击旋钮复位", st.bands[0].gain, 0);
         assert.ok(findByAct(card, "freq"));
         // 弹窗可拖动：按住标题栏移动到新位置，并保持在容器内
         var cardHead = null;
@@ -308,18 +379,11 @@ module.exports = async function run(t) {
         t.ok("浮动编辑器可拖动且位置被约束在面板内");
         root.dispatchEvent({ type: "click", target: findByAct(card, "close-editor") });
         assert.strictEqual(card.hidden, true);
-        cvs.dispatchEvent({type:"pointermove",clientX:bx,clientY:by});
-        cvs.dispatchEvent({type:"pointerleave"});
-        card.dispatchEvent({type:"pointerenter"});
-        assert.strictEqual(card.getAttribute("data-hot"), "1", "鼠标移入浮窗时 data-hot 应为 1");
-        await new Promise(function (resolve) { setTimeout(resolve, 25); });
-        assert.strictEqual(card.hidden, false);
-        card.dispatchEvent({type:"pointerleave"});
-        assert.strictEqual(card.getAttribute("data-hot"), "0", "鼠标移出浮窗时 data-hot 应为 0");
-        await new Promise(function (resolve) { setTimeout(resolve, 25); });
-        assert.strictEqual(card.hidden, true);
-        t.ok("跨过间隙进入浮窗可继续编辑，移走后自动淡出收起");
-        t.ok("靠近节点可打开与收起对应编辑器");
+        [12, 6, 24].forEach(function (range) {
+            root.dispatchEvent({type:"click",target:findByAct(root,"scale-"+range)});
+            t.eq("缩放到 ±" + range + " dB", plot.range, range);
+            t.near("显示范围往返", plot.yToDb(plot.dbToY(range / 2)), range / 2, 1e-6);
+        });
         cvs.dispatchEvent({ type: "pointerdown", target: cvs, clientX: bx, clientY: by, pointerId: 1 });
         cvs.dispatchEvent({ type: "pointermove", target: cvs, clientX: bx + 60, clientY: by - 20, pointerId: 1 });
         cvs.dispatchEvent({ type: "pointerup", target: cvs, clientX: bx + 60, clientY: by - 20, pointerId: 1 });
@@ -379,7 +443,11 @@ module.exports = async function run(t) {
             if (bodyText(rowsAll[r]).indexOf("我的测试预设") >= 0) { myRow = rowsAll[r]; break; }
         }
         assert.ok(myRow, "管理器里应有「我的测试预设」这一行");
-        var delBtn = findByText(myRow, "删除");
+        var originalState = JSON.stringify(core.getState());
+        myRow.dispatchEvent({type:"click",target:myRow});
+        t.eq("预览不改变 DSP 状态", JSON.stringify(core.getState()), originalState);
+        t.ok("预设库曲线预览", !!findByClass(mgr.body, "peq-mini"));
+        var delBtn = findByText(mgr.body, "删除");
         assert.ok(delBtn, "自定义预设行应有删除按钮");
         delBtn.dispatchEvent({ type: "click", target: delBtn });
         var d4 = topDialog(h);
@@ -396,7 +464,8 @@ module.exports = async function run(t) {
             if (bodyText(rows2[r2]).indexOf("人声清晰") >= 0) { factoryRow = rows2[r2]; break; }
         }
         assert.ok(factoryRow, "应能找到一个内置预设行");
-        var fDelBtn = findByText(factoryRow, "删除");
+        factoryRow.dispatchEvent({type:"click",target:factoryRow});
+        var fDelBtn = findByText(mgr.body, "删除");
         assert.ok(fDelBtn, "内置预设行也应提供删除按钮");
         fDelBtn.dispatchEvent({ type: "click", target: fDelBtn });
         var dFactory = topDialog(h);
@@ -415,7 +484,8 @@ module.exports = async function run(t) {
             if (bodyText(rows3[r3]).indexOf("旧名字") >= 0) { oldRow = rows3[r3]; break; }
         }
         assert.ok(oldRow, "应能找到刚存的「旧名字」");
-        var renBtn = findByText(oldRow, "重命名");
+        oldRow.dispatchEvent({type:"click",target:oldRow});
+        var renBtn = findByText(mgr2.body, "重命名");
         renBtn.dispatchEvent({ type: "click", target: renBtn });
         var d5 = topDialog(h);
         assert.ok(d5 && d5.title.indexOf("重命名") >= 0, "应弹出重命名对话框");
@@ -436,15 +506,7 @@ module.exports = async function run(t) {
         var d6 = topDialog(h);
         assert.ok(d6 && d6.title.indexOf("粘贴") >= 0, "应打开粘贴导入对话框");
         var ta = findByClass(d6.body, "peq-textarea");
-        // 对话框里第一个 peq-textarea 是示例 pre，第二个才是输入框
-        var allTa = [];
-        (function walk(n) {
-            if (!n) return;
-            if (String(n.className || "").indexOf("peq-textarea") >= 0) allTa.push(n);
-            (n.children || []).forEach(walk);
-        })(d6.body);
-        assert.ok(allTa.length >= 2, "粘贴对话框应包含示例与输入框");
-        ta = allTa[allTa.length - 1];
+        assert.strictEqual(ta.tagName, "TEXTAREA", "粘贴窗口应直接提供输入框");
         ta.value = "Preamp: -6.0 dB\nFilter 1: ON PK Fc 105 Hz Gain 5.5 dB Q 0.70\nFilter 2: OFF LSC Fc 105 Hz Gain 3.0 dB Q 0.70\n";
         d6.click("导入");
         var imported = core.getPreset("粘贴的预设");
@@ -486,10 +548,10 @@ module.exports = async function run(t) {
         assert.strictEqual(listEl.style.display, "none", "收起时列表必须真的不占高度（display:none）");
 
         var toggleBtn = findByClass(root, "peq-chevbtn");
-        assert.strictEqual(toggleBtn.textContent, "展开频段表");
+        assert.strictEqual(toggleBtn.title, "展开频段表");
         root.dispatchEvent({ type: "click", target: toggleBtn });
         assert.strictEqual(toggleBtn.getAttribute("aria-expanded"), "true");
-        assert.strictEqual(toggleBtn.textContent, "收起频段表");
+        assert.strictEqual(toggleBtn.title, "收起频段表");
         assert.strictEqual(listEl.style.display, "flex");
         assert.strictEqual(collectByClass(listEl, "peq-bandrow").length, 3);
         t.ok("折叠时不建立行内编辑器，展开后按当前三个频段建表");
@@ -562,7 +624,7 @@ module.exports = async function run(t) {
         // ================================================== 11. #1 频谱：像普通分析仪
         var PLB = w.FP3PeqPlot;
         assert.ok(PLB && PLB.version === "1.3.0", "peq-plot 应升到 1.3.0，实际 " + (PLB && PLB.version));
-        assert.strictEqual(PLB.SPEC_DB_MIN, -100, "频谱下限应是 -100 dBFS");
+        assert.strictEqual(PLB.SPEC_DB_MIN, -90, "频谱下限应是 -90 dBFS");
         assert.strictEqual(PLB.SPEC_DB_MAX, 0, "频谱上限应是 0 dBFS（满刻度，不再 -6 削顶）");
         assert.ok(Math.abs(plot.specNorm(-100)) < 1e-6, "-100 dBFS 应映射到 0");
         assert.ok(plot.specNorm(0) >= 0.999, "0 dBFS 应映射到 1");
@@ -584,10 +646,42 @@ module.exports = async function run(t) {
         for (var b2 = 0; b2 < plot.specDb.length; b2++) norms.push(plot.specNorm(plot.specDb[b2]));
         var maxN = Math.max.apply(null, norms);
         assert.ok(maxN > 0.55 && maxN < 0.97, "-12 dBFS 的峰应在 0.55~0.97 之间，实际 " + maxN.toFixed(3));
+        t.eq("低频分数列保留峰值", Math.max.apply(null, plot.specDb), -12);
         var plateau = 0;
         for (var b3 = 0; b3 < norms.length; b3++) if (norms[b3] > maxN - 0.002) plateau++;
         assert.ok(plateau <= 4, "峰值区只应有很少几列登顶（不是一整块方块），实际 " + plateau);
 
+        var transient = new Float32Array(NB);
+        transient.fill(-90);
+        transient[600] = -12;
+        plot.pushSpectrumDb(transient, NB, SR);
+        t.eq("单帧瞬态保持窄峰原始高度", Math.max.apply(null, plot.specDb), -12);
+        plot.paintInput(transient, SR);
+        t.eq("输入频谱不延迟起音", Math.max.apply(null, plot.preDb), -12);
+        transient[600] = -90;
+        plot.pushSpectrumDb(transient, NB, SR);
+        plot.paintInput(transient, SR);
+        t.eq("输出频谱下一帧没有残留", Math.max.apply(null, plot.specDb), -90);
+        t.eq("输入频谱下一帧没有残留", Math.max.apply(null, plot.preDb), -90);
+
+        var db = new Float32Array(plot.specDb.length).fill(-50);
+        plot.resetSpectrum();
+        plot.updateEnvelope(db, plot.postView, 16);
+        var peakFrame = plot.postView[290];
+        t.eq("显示平滑保留快速起音", peakFrame > -68 && peakFrame < -42, true);
+        plot.updateEnvelope(db, plot.postView, 100);
+        var steady = plot.postView[290];
+        t.near("1 kHz 两侧的视觉倾斜为每倍频程 4.5 dB", plot.postView[341] - steady, 4.5, .06);
+        db.fill(-120);
+        plot.updateEnvelope(db, plot.postView, 32);
+        t.near("快速回落有明确的速度上限", steady - plot.postView[290], 1.888, .01);
+        for (var i = 0; i < 16; i++) plot.updateEnvelope(db, plot.postView, 100);
+        t.near("信号消失后频谱回到底线", plot.postView[290], -90, .05);
+        plot.resetSpectrum();
+        db.fill(-45);
+        for (var step = 0; step < 6; step++) plot.updateEnvelope(db, plot.preView, 16);
+        plot.updateEnvelope(db, plot.postView, 96);
+        t.near("不同帧率下两路包络重合", plot.preView[280], plot.postView[280], .001);
         // 低频同样有比例：60Hz -20dB 的峰不该跳满
         plot.resetSpectrum();
         var arr2 = new Float32Array(NB);
@@ -611,7 +705,7 @@ module.exports = async function run(t) {
             if (plot.specDb[b6] < plot.specDb[b6 - 1] - 1e-4) broke++;
         }
         assert.strictEqual(broke, 0, "单调输入不该产生回落列（台阶锯齿），回落列数 " + broke);
-        t.ok("#1 频谱：-100…0 dBFS 常规刻度，峰有比例、低频可见、单调无台阶");
+        t.ok("#1 频谱：-90…0 dBFS 常规刻度，峰有比例、低频可见、单调无台阶");
 
         // 频谱区不再写字（旧实现的 "SPECTRUM -96 … -6 dBFS" 是干扰源）
         var texts = [];
@@ -685,14 +779,13 @@ module.exports = async function run(t) {
         assert.ok(rowD && rowCustom, "管理器里应能找到刚存的两个预设");
         assert.strictEqual(rowD.getAttribute("title").indexOf("双击载入"), 0,
             "行 title 应提示双击载入，实际 " + rowD.getAttribute("title"));
-        assert.ok(findByText(rowCustom, "保存") != null, "自定义行的替换按钮应叫「保存」");
-        assert.strictEqual(findByText(rowCustom, "覆盖"), null, "不应再出现「覆盖」按钮");
-
+        rowCustom.dispatchEvent({type:"click",target:rowCustom});
+        assert.ok(findByText(mgrD.body, "保存到此预设"), "选中自定义项时可保存");
         core.applyPreset("双击源");     // 干净状态：双击直接载入
         rowD.dispatchEvent({ type: "dblclick", target: rowD });
         assert.strictEqual(core.getState().presetName, "双击目标", "双击一行应直接载入该预设");
         assert.strictEqual(core.getState().outputGain, -3, "双击载入应真的换掉频段与 Preamp");
-        t.ok("#4 预设库：双击整行即可载入，「覆盖」改为「保存」更好懂");
+        t.ok("#4 预设库：双击载入预设并同步增益");
 
         // ================================================== 15. 输出级限幅器（4.0.0）
         var limBtn = findByAct(root, "limit-toggle");
@@ -752,12 +845,12 @@ module.exports = async function run(t) {
         assert.ok(scaleEl, "表框内应有刻度层 .peq-vu-scale");
         assert.strictEqual(meters.children[0], scaleEl, "刻度层应位于声道柱之前并覆盖在其上方显示");
 
-        // VU 刻度：从表顶 +3 到 -39（每 3dB 一格）+ 峰值标记线
+        // VU 刻度：从表顶 +3 到 -60+ 峰值标记线
         var vuTicks = findAllByClass(root, "peq-vu-tick");
-        assert.strictEqual(vuTicks.length, 15, "VU 表应有 15 个刻度（+3…-39），实际 " + vuTicks.length);
+        assert.strictEqual(vuTicks.length, 12, "VU 表应有 12 个刻度（+3…-60），实际 " + vuTicks.length);
         assert.strictEqual(vuTicks[0].children[1].textContent, "+3", "VU 表顶刻度应为 +3");
-        assert.strictEqual(vuTicks[14].children[1].textContent, "-39", "VU 表最低刻度应为 -39");
-        t.ok("VU 表单框双声道 L/R + 前方刻度（+3…-39）存在");
+        assert.strictEqual(vuTicks[11].children[1].textContent, "-60", "VU 表最低刻度应为 -60");
+        t.ok("VU 表单框双声道 L/R + 前方刻度（+3…-60）存在");
 
         // 每条都应有峰值保持线 b
         for (var bi = 0; bi < allBars.length; bi++) {

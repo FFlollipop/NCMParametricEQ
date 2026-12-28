@@ -103,8 +103,8 @@ module.exports = async function run(t) {
         var wild = core.normalizeBand({ type: "nonsense", freq: 50000, gain: 99, q: 999, slope: 7 }, 3);
         t.eq("未知类型回退 peaking", wild.type, "peaking");
         t.eq("freq 上限 clamp 到 20000", wild.freq, 20000);
-        t.eq("gain 上限 clamp 到 +18", wild.gain, 18);
-        t.eq("Q 上限 clamp 到 18", wild.q, 18);
+        t.eq("gain 上限 clamp 到 +24", wild.gain, 24);
+        t.eq("Q 上限 clamp 到 24", wild.q, 24);
         t.eq("非法 slope 回退 12", wild.slope, 12);
         t.eq("缺省 id 用 fallback", wild.id, 3);
 
